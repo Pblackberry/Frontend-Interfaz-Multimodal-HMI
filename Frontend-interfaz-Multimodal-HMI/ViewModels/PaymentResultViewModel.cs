@@ -14,7 +14,7 @@ public enum OrderPhase { Paid, Preparing, Ready }
 
 public sealed partial class PaymentResultViewModel : ObservableRecipient, IRecipient<CobotStatusMessage>
 {
-    private static readonly TimeSpan _defaultReadyDelay = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan _defaultReadyDelay = TimeSpan.FromSeconds(8);
 
     private readonly INavigationService _nav;
     private readonly OrderSession _session;
@@ -28,7 +28,7 @@ public sealed partial class PaymentResultViewModel : ObservableRecipient, IRecip
 
         var drink = session.SelectedDrink;
         DrinkName = drink?.NombreItem ?? "";
-        PriceText = drink is null ? "" : drink.PrecioItem.ToString("0.00", CultureInfo.InvariantCulture);
+        PriceText = drink is null ? "" : "$" + drink.PrecioItem.ToString("0.00", CultureInfo.InvariantCulture);
         var result = session.Result;
 
         switch (result?.Status)

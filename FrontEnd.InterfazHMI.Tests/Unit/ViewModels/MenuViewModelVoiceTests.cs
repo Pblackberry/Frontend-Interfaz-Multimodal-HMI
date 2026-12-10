@@ -98,8 +98,8 @@ public class MenuViewModelVoiceTests : IDisposable
 
         _sut.Receive(new VoiceSelectDrinkMessage("voz-1", "Piña colada"));
 
-        Assert.Null(_sut.InfoDrink);
         Assert.False(_sut.IsInfoOpen);
+        Assert.Same(Card("Mojito"), _sut.InfoDrink);
     }
 
     [Fact]
@@ -217,8 +217,29 @@ public class MenuViewModelVoiceTests : IDisposable
 
         _sut.Receive(new VoiceCloseIngredientsMessage());
 
-        Assert.Null(_sut.InfoDrink);
         Assert.False(_sut.IsInfoOpen);
+    }
+
+    [Fact]
+    public void VoiceClose_KeepsTheDrink_SoTheContentSurvivesTheExitAnimation()
+    {
+        _sut.Receive(new VoiceShowIngredientsMessage("Mojito"));
+
+        _sut.Receive(new VoiceCloseIngredientsMessage());
+
+        Assert.Same(Card("Mojito"), _sut.InfoDrink);
+    }
+
+    [Fact]
+    public void VoiceShowIngredients_AfterClosing_ReopensThePanel()
+    {
+        _sut.Receive(new VoiceShowIngredientsMessage("Mojito"));
+        _sut.Receive(new VoiceCloseIngredientsMessage());
+
+        _sut.Receive(new VoiceShowIngredientsMessage("Piña colada"));
+
+        Assert.True(_sut.IsInfoOpen);
+        Assert.Same(Card("Piña colada"), _sut.InfoDrink);
     }
 
     [Fact]
@@ -239,7 +260,8 @@ public class MenuViewModelVoiceTests : IDisposable
         Assert.Same(Card("Mojito"), _sut.InfoDrink);
 
         WeakReferenceMessenger.Default.Send(new VoiceCloseIngredientsMessage());
-        Assert.Null(_sut.InfoDrink);
+        Assert.False(_sut.IsInfoOpen);
+        Assert.Same(Card("Mojito"), _sut.InfoDrink);
 
         WeakReferenceMessenger.Default.Send(new VoiceSelectDrinkMessage("voz-1", "Daiquiri"));
         Assert.Same(Card("Daiquiri").Item, _order.SelectedDrink);

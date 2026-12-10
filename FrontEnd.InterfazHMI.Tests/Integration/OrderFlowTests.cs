@@ -30,7 +30,11 @@ public class OrderFlowTests : IDisposable
         services.AddTransient<WelcomeViewModel>();
         services.AddTransient<MenuViewModel>();
         services.AddTransient<PaymentViewModel>();
-        services.AddTransient<PaymentResultViewModel>();
+        // Sin espera en la pantalla "orden lista" para poder probar el flujo completo
+        services.AddTransient(sp => new PaymentResultViewModel(
+            sp.GetRequiredService<INavigationService>(),
+            sp.GetRequiredService<OrderSession>(),
+            TimeSpan.Zero));
         services.AddSingleton<IWsSender>(_ws);
         services.AddSingleton<IQrFactory>(_qr);
         _provider = services.BuildServiceProvider();
@@ -423,5 +427,133 @@ public class OrderFlowTests : IDisposable
         Assert.Equal(
             (Screen.PaymentResult, StateSource.Backend, (string?)"env-9"),
             _navigated[^1]);
+    }
+
+    // ---------- preparación de la bebida (mensajes del cobot) ----------
+
+    private static void CobotReports(int codigo)
+        => WeakReferenceMessenger.Default.Send(
+            new CobotStatusMessage(new CobotStatusPayload(codigo, "info", "evento " + codigo)));
+
+    private PaymentResultViewModel PayAndApprove()
+    {
+        SelectFirstDrink();
+        BackendStartsPayment();
+        BackendSendsResult(PaymentOutcome.Approved);
+        return Assert.IsType<PaymentResultViewModel>(_nav.Current);
+    }
+
+    [Fact]
+    public void ApprovedPayment_StartsInThePaidPhase()
+    {
+        var result = PayAndApprove();
+
+        Assert.Equal(OrderPhase.Paid, result.Phase);
+    }
+
+    [Fact]
+    public void ApprovedPayment_WhenTheCobotStartsPreparing_ShowsThePreparingPhase()
+    {
+        var result = PayAndApprove();
+
+        CobotReports(102);
+
+        Assert.Same(result, _nav.Current);
+        Assert.Equal(OrderPhase.Preparing, result.Phase);
+        Assert.True(result.IsPreparing);
+    }
+
+    [Fact]
+    public void ApprovedPayment_WhenTheCobotFinishes_ClearsTheOrderAndGoesBackToWelcome()
+    {
+        var result = PayAndApprove();
+
+        CobotReports(102);
+        CobotReports(200);
+
+        Assert.Equal(OrderPhase.Ready, result.Phase);
+        Assert.IsType<WelcomeViewModel>(_nav.Current);
+        Assert.Null(_order.SelectedDrink);
+        Assert.Null(_order.Result);
+    }
+
+    [Fact]
+    public void TheWholeOrderWithPreparation_IsAnnouncedScreenByScreen()
+    {
+        var menu = OpenMenu();
+        menu.SelectDrinkCommand.Execute(menu.Items[0]);
+        BackendStartsPayment();
+        BackendSendsResult(PaymentOutcome.Approved, envelopeId: "env-5");
+
+        CobotReports(102);
+        CobotReports(200);
+
+        Assert.Equal(
+            new[]
+            {
+                (Screen.Menu, StateSource.Touch, (string?)null),
+                (Screen.Payment, StateSource.Touch, (string?)null),
+                (Screen.PaymentResult, StateSource.Backend, (string?)"env-5"),
+                (Screen.Welcome, StateSource.Touch, (string?)null),
+            },
+            _navigated);
+    }
+
+    [Fact]
+    public void ApprovedPayment_AnUnknownCobotCode_ChangesNothing()
+    {
+        var result = PayAndApprove();
+        _navigated.Clear();
+
+        CobotReports(999);
+
+        Assert.Same(result, _nav.Current);
+        Assert.Equal(OrderPhase.Paid, result.Phase);
+        Assert.Empty(_navigated);
+    }
+
+    [Theory]
+    [InlineData(PaymentOutcome.Rejected)]
+    [InlineData(PaymentOutcome.Expired)]
+    public void FailedPayment_IgnoresTheCobotMessages(PaymentOutcome outcome)
+    {
+        SelectFirstDrink();
+        BackendStartsPayment();
+        BackendSendsResult(outcome);
+        var result = Assert.IsType<PaymentResultViewModel>(_nav.Current);
+        _navigated.Clear();
+
+        CobotReports(102);
+        CobotReports(200);
+
+        Assert.Same(result, _nav.Current);
+        Assert.Equal(OrderPhase.Paid, result.Phase);
+        Assert.Empty(_navigated);
+    }
+
+    [Fact]
+    public void CobotMessages_BeforeThePaymentIsApproved_AreIgnored()
+    {
+        var payment = SelectFirstDrink();
+        BackendStartsPayment();
+        _navigated.Clear();
+
+        CobotReports(102);
+        CobotReports(200);
+
+        Assert.Same(payment, _nav.Current);
+        Assert.Empty(_navigated);
+    }
+
+    [Fact]
+    public void ApprovedPayment_PressingNewOrderWhilePreparing_GoesBackToWelcome()
+    {
+        var result = PayAndApprove();
+        CobotReports(102);
+
+        result.ContinueCommand.Execute(null);
+
+        Assert.IsType<WelcomeViewModel>(_nav.Current);
+        Assert.Null(_order.SelectedDrink);
     }
 }

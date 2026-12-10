@@ -1,61 +1,79 @@
 <UserControl x:Class="Frontend_interfaz_Multimodal_HMI.Views.MenuView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:beh="clr-namespace:Frontend_interfaz_Multimodal_HMI.Behaviors">
   <UserControl.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVis"/>
   </UserControl.Resources>
-  <Grid>
-    <Image Source="/Assets/ice_bottom_right.png" Width="170"
-           HorizontalAlignment="Left" VerticalAlignment="Bottom"
-           IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
-      <Image.RenderTransform>
-        <ScaleTransform ScaleX="-1"/>
-      </Image.RenderTransform>
-    </Image>
 
-    <Grid Margin="24,24,24,0">
+  <Grid Background="{StaticResource ScreenBackgroundBrush}">
 
+    <Grid Margin="16,32,16,0">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
       </Grid.RowDefinitions>
 
-      <Border Style="{StaticResource PanelCard}" CornerRadius="12" Padding="16">
-        <StackPanel>
-          <TextBlock Text="Selecciona tu bebida del menú" Style="{StaticResource Subtitle}"/>
-          <TextBlock Text="“Rony, quiero un cuba libre”" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
-        </StackPanel>
+      <!-- Cabecera -->
+      <Border Width="458" HorizontalAlignment="Center"
+              Background="White" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
+              CornerRadius="20" Padding="18,16">
+        <Border.Effect>
+          <DropShadowEffect BlurRadius="16" ShadowDepth="2" Direction="270"
+                            Opacity="0.10" Color="#6B5426"/>
+        </Border.Effect>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Border Width="52" Height="52" CornerRadius="26"
+                  Background="{StaticResource AccentBrush}" VerticalAlignment="Center">
+            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE720;" FontSize="24"
+                       Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="Selecciona tu bebida del menú"
+                       Style="{StaticResource Title}" FontSize="20" TextAlignment="Left"/>
+            <TextBlock Text="“Rony, quiero un cuba libre”"
+                       Style="{StaticResource Hint}" TextAlignment="Left" Margin="0,4,0,0"/>
+          </StackPanel>
+        </Grid>
       </Border>
 
       <ScrollViewer Grid.Row="1" Margin="0,16,0,0"
                     VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
-        <ItemsControl ItemsSource="{Binding Items}">
+        <ItemsControl ItemsSource="{Binding Items}" Margin="0,4,0,24" AlternationCount="100">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <UniformGrid Columns="2" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+              <UniformGrid Columns="3" HorizontalAlignment="Center" VerticalAlignment="Top"/>
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
 
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Grid Width="200" Height="230" Margin="8">
+              <!-- StaggerIn.Index: la posición de la tarjeta define cuándo entra -->
+              <Grid Width="146" Height="200" Margin="5"
+                    beh:StaggerIn.Index="{Binding RelativeSource={RelativeSource TemplatedParent},
+                                                  Path=(ItemsControl.AlternationIndex)}">
 
-                <Button Style="{StaticResource DrinkCardButton}" Margin="0"
-            Command="{Binding DataContext.SelectDrinkCommand,
-                      RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-            CommandParameter="{Binding}">
-                  <Grid>
+                <Button Style="{StaticResource DrinkCardButton}"
+                        Command="{Binding DataContext.SelectDrinkCommand,
+                                  RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                        CommandParameter="{Binding}">
+                  <Grid Width="122">
                     <Grid.RowDefinitions>
-                      <RowDefinition Height="110"/>
-                      <RowDefinition Height="52"/>
-                      <RowDefinition Height="Auto"/>
+                      <RowDefinition Height="96"/>
+                      <RowDefinition Height="42"/>
+                      <RowDefinition Height="34"/>
                     </Grid.RowDefinitions>
 
-                    <Grid Width="110" Height="110" HorizontalAlignment="Center">
-                      <Border CornerRadius="8">
+                    <!-- Imagen / placeholder -->
+                    <Grid Width="96" Height="96" HorizontalAlignment="Center">
+                      <Border CornerRadius="12">
                         <Border.Style>
                           <Style TargetType="Border">
-                            <Setter Property="Background" Value="#EDEDED"/>
+                            <Setter Property="Background" Value="#F3F0EA"/>
                             <Style.Triggers>
                               <DataTrigger Binding="{Binding HasImage}" Value="True">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -65,23 +83,26 @@
                         </Border.Style>
                       </Border>
                       <Image Source="{Binding Image}" Stretch="Uniform"
-                 RenderOptions.BitmapScalingMode="HighQuality"/>
+                             RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Grid>
 
-                    <TextBlock Grid.Row="1" Text="{Binding Name}" Style="{StaticResource Subtitle}"
-                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Row="1" Text="{Binding Name}" Style="{StaticResource DrinkName}"
+                               VerticalAlignment="Center" MaxHeight="40"/>
 
-                    <TextBlock Grid.Row="2" Text="{Binding PriceText}" Style="{StaticResource DrinkPrice}"/>
+                    <TextBlock Grid.Row="2" Text="{Binding PriceText}" Style="{StaticResource DrinkPrice}"
+                               HorizontalAlignment="Left" TextAlignment="Left"
+                               VerticalAlignment="Center" Margin="4,0,0,0"/>
                   </Grid>
                 </Button>
 
+                <!-- Botón de ingredientes -->
                 <Button Style="{StaticResource InfoButton}"
-            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"
-            Visibility="{Binding HasIngredients, Converter={StaticResource BoolToVis}}"
-            Command="{Binding DataContext.ShowIngredientsCommand,
-                      RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-            CommandParameter="{Binding}">
-                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE946;" FontSize="18"/>
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,10"
+                        Visibility="{Binding HasIngredients, Converter={StaticResource BoolToVis}}"
+                        Command="{Binding DataContext.ShowIngredientsCommand,
+                                  RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                        CommandParameter="{Binding}">
+                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE14C;" FontSize="16"/>
                 </Button>
               </Grid>
             </DataTemplate>
@@ -104,35 +125,176 @@
       </TextBlock>
     </Grid>
 
-    <Grid Visibility="{Binding IsInfoOpen, Converter={StaticResource BoolToVis}}">
+    <!-- =====================================================================
+         MODAL DE INGREDIENTES
+         Siempre existe pero invisible; IsInfoOpen dispara abrir/cerrar.
+         Ya no se usa Visibility: eso cortaría la animación de salida.
+         ===================================================================== -->
+    <Grid>
+      <Grid.Style>
+        <Style TargetType="Grid">
+          <Setter Property="IsHitTestVisible" Value="False"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding IsInfoOpen}" Value="True">
+              <Setter Property="IsHitTestVisible" Value="True"/>
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Grid.Style>
 
-      <Border Background="#B3000000">
+      <!-- Fondo oscuro: fade in / out. Tocar fuera cierra el modal -->
+      <Border Background="#99000000">
         <Border.InputBindings>
           <MouseBinding MouseAction="LeftClick" Command="{Binding CloseIngredientsCommand}"/>
         </Border.InputBindings>
+        <Border.Style>
+          <Style TargetType="Border">
+            <Setter Property="Opacity" Value="0"/>
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsInfoOpen}" Value="True">
+                <DataTrigger.EnterActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.25"/>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </DataTrigger.ExitActions>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
       </Border>
 
-      <Border DataContext="{Binding InfoDrink}"
-    Background="White" CornerRadius="16" Padding="28,24"
-    MinWidth="300" MaxWidth="400" Margin="32"
-    HorizontalAlignment="Center" VerticalAlignment="Center">
-        <StackPanel>
-          <TextBlock Text="{Binding Name}" FontSize="30" FontWeight="Bold" TextWrapping="Wrap"/>
-          <TextBlock Text="Ingredientes" FontSize="22" FontWeight="Bold"
-           Foreground="{StaticResource AccentBrush}" Margin="0,6,0,10"/>
+      <!-- Card: sube al abrir, baja al cerrar -->
+      <Grid DataContext="{Binding InfoDrink}" Width="420"
+            HorizontalAlignment="Center" VerticalAlignment="Center"
+            RenderTransformOrigin="0.5,0.5">
 
-          <ItemsControl ItemsSource="{Binding Ingredients}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <StackPanel Orientation="Horizontal" Margin="0,3">
-                  <TextBlock Text="•" FontSize="22" Margin="0,0,10,0"/>
-                  <TextBlock Text="{Binding Display}" FontSize="22" TextWrapping="Wrap"/>
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
+        <Grid.RenderTransform>
+          <TransformGroup>
+            <ScaleTransform ScaleX="0.92" ScaleY="0.92"/>
+            <TranslateTransform Y="48"/>
+          </TransformGroup>
+        </Grid.RenderTransform>
+
+        <Grid.Style>
+          <Style TargetType="Grid">
+            <Setter Property="Opacity" Value="0"/>
+            <Style.Triggers>
+              <!-- DataContext de la card es InfoDrink, por eso se busca IsInfoOpen en el UserControl -->
+              <DataTrigger Binding="{Binding DataContext.IsInfoOpen,
+                                             RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           Value="True">
+                <DataTrigger.EnterActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.28"/>
+                      <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                       To="0" Duration="0:0:0.42">
+                        <DoubleAnimation.EasingFunction>
+                          <QuinticEase EasingMode="EaseOut"/>
+                        </DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                       To="1" Duration="0:0:0.42">
+                        <DoubleAnimation.EasingFunction>
+                          <BackEase EasingMode="EaseOut" Amplitude="0.5"/>
+                        </DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                       To="1" Duration="0:0:0.42">
+                        <DoubleAnimation.EasingFunction>
+                          <BackEase EasingMode="EaseOut" Amplitude="0.5"/>
+                        </DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </DataTrigger.EnterActions>
+
+                <DataTrigger.ExitActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
+                      <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                       To="48" Duration="0:0:0.22">
+                        <DoubleAnimation.EasingFunction>
+                          <CubicEase EasingMode="EaseIn"/>
+                        </DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                       To="0.92" Duration="0:0:0.22"/>
+                      <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                       To="0.92" Duration="0:0:0.22"/>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </DataTrigger.ExitActions>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Grid.Style>
+
+        <!-- Card (empieza 64 px más abajo para dejar sobresalir la imagen) -->
+        <Border Margin="0,64,0,0" Background="White" CornerRadius="28" Padding="24,80,24,24">
+          <Border.Effect>
+            <DropShadowEffect BlurRadius="32" ShadowDepth="4" Opacity="0.25"/>
+          </Border.Effect>
+          <StackPanel>
+            <TextBlock Text="{Binding Name}" Style="{StaticResource Title}" FontSize="26"/>
+            <TextBlock Text="{Binding PriceText}" Style="{StaticResource DrinkPrice}"
+                       FontSize="22" Margin="0,4,0,0"/>
+
+            <TextBlock Text="Ingredientes" FontSize="15" FontWeight="Bold"
+                       Foreground="{StaticResource InkBrush}" Margin="0,22,0,10"/>
+
+            <ItemsControl ItemsSource="{Binding Ingredients}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel/>
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{StaticResource AccentSoftBrush}"
+                          BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
+                          CornerRadius="12" Padding="14,8" Margin="0,0,8,8">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Name}" FontSize="16"
+                                 Foreground="{StaticResource InkBrush}"/>
+                      <TextBlock Text="{Binding Percent, StringFormat={}{0}%, TargetNullValue=''}"
+                                 FontSize="16" FontWeight="SemiBold" Margin="8,0,0,0"
+                                 Foreground="{StaticResource AccentTextBrush}"/>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Único botón: regresar -->
+            <Button Style="{StaticResource BackButton}" Margin="0,18,0,0"
+                    HorizontalAlignment="Center"
+                    Command="{Binding DataContext.CloseIngredientsCommand,
+                              RelativeSource={RelativeSource AncestorType=UserControl}}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72B;" FontSize="16"
+                           VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBlock Text="Regresar" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+
+        <!-- Imagen de la bebida sobresaliendo por arriba -->
+        <Image Source="{Binding Image}" Height="140" VerticalAlignment="Top"
+               HorizontalAlignment="Center" Stretch="Uniform"
+               RenderOptions.BitmapScalingMode="HighQuality"/>
+      </Grid>
     </Grid>
   </Grid>
 </UserControl>

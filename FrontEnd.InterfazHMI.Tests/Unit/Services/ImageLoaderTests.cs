@@ -6,7 +6,7 @@ namespace FrontEnd.InterfazHMI.Tests.Unit.Services;
 
 public class ImageLoaderTests
 {
-    private const long _maxBytes = 5 * 1024 * 1024;
+    private const long _maxBytes = 15 * 1024 * 1024;
     private const string _url = "https://cdn.test/mojito.png";
 
     private static readonly byte[] _png = Convert.FromBase64String(

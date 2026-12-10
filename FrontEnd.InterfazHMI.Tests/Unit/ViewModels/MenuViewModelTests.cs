@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.Messaging;
 using FrontEnd.InterfazHMI.Tests.Support;
@@ -239,15 +240,26 @@ public class MenuViewModelTests : IDisposable
     }
 
     [Fact]
-    public void ShowIngredientsCommand_WithNull_ClosesTheInfo()
+    public void ShowIngredientsCommand_WithNull_DoesNothingWhenClosed()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"));
+
+        sut.ShowIngredientsCommand.Execute(null);
+
+        Assert.Null(sut.InfoDrink);
+        Assert.False(sut.IsInfoOpen);
+    }
+
+    [Fact]
+    public void ShowIngredientsCommand_WithNull_KeepsTheOpenInfoAsItWas()
     {
         var (sut, _) = CreateSut(TestData.Item("Mojito"));
         sut.ShowIngredientsCommand.Execute(sut.Items[0]);
 
         sut.ShowIngredientsCommand.Execute(null);
 
-        Assert.Null(sut.InfoDrink);
-        Assert.False(sut.IsInfoOpen);
+        Assert.Same(sut.Items[0], sut.InfoDrink);
+        Assert.True(sut.IsInfoOpen);
     }
 
     [Fact]
@@ -269,8 +281,45 @@ public class MenuViewModelTests : IDisposable
 
         sut.CloseIngredientsCommand.Execute(null);
 
-        Assert.Null(sut.InfoDrink);
         Assert.False(sut.IsInfoOpen);
+    }
+
+    [Fact]
+    public void CloseIngredientsCommand_KeepsTheDrink_SoTheContentSurvivesTheExitAnimation()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"));
+        sut.ShowIngredientsCommand.Execute(sut.Items[0]);
+
+        sut.CloseIngredientsCommand.Execute(null);
+
+        Assert.Same(sut.Items[0], sut.InfoDrink);
+    }
+
+    [Fact]
+    public void CloseIngredientsCommand_RaisesPropertyChangedForIsInfoOpenOnly()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"));
+        sut.ShowIngredientsCommand.Execute(sut.Items[0]);
+        var raised = new List<string?>();
+        sut.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        sut.CloseIngredientsCommand.Execute(null);
+
+        Assert.Contains(nameof(MenuViewModel.IsInfoOpen), raised);
+        Assert.DoesNotContain(nameof(MenuViewModel.InfoDrink), raised);
+    }
+
+    [Fact]
+    public void ShowIngredientsCommand_AfterClosing_ReopensTheSameCard()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"));
+        sut.ShowIngredientsCommand.Execute(sut.Items[0]);
+        sut.CloseIngredientsCommand.Execute(null);
+
+        sut.ShowIngredientsCommand.Execute(sut.Items[0]);
+
+        Assert.True(sut.IsInfoOpen);
+        Assert.Same(sut.Items[0], sut.InfoDrink);
     }
 
     [Fact]
@@ -282,5 +331,173 @@ public class MenuViewModelTests : IDisposable
 
         Assert.Null(exception);
         Assert.False(sut.IsInfoOpen);
+    }
+
+    // ---------- recarga del catálogo (firma + modal abierto) ----------
+
+    private static void Reload(MenuViewModel sut, params CobotMenuItem[] items)
+    {
+        var load = typeof(MenuViewModel).GetMethod("Load", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        load.Invoke(sut, new object[] { items });
+    }
+
+    [Fact]
+    public void Reload_WithTheSameCatalog_KeepsTheSameCards()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"), TestData.Item("Daiquiri"));
+        var before = sut.Items.ToList();
+
+        Reload(sut, TestData.Item("Mojito"), TestData.Item("Daiquiri"));
+
+        Assert.Equal(before.Count, sut.Items.Count);
+        Assert.All(before.Select((card, i) => (card, i)), x => Assert.Same(x.card, sut.Items[x.i]));
+    }
+
+    [Fact]
+    public void Reload_WithTheSameCatalog_DoesNotAskTheLoaderAgain()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"));
+        var requestsBefore = _loader.Requested.Count;
+
+        Reload(sut, TestData.Item("Mojito"));
+
+        Assert.Equal(requestsBefore, _loader.Requested.Count);
+    }
+
+    [Fact]
+    public void Reload_WithAnotherPrice_RebuildsTheCards()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito", precio: 5.5m));
+        var before = sut.Items[0];
+
+        Reload(sut, TestData.Item("Mojito", precio: 6m));
+
+        Assert.NotSame(before, sut.Items[0]);
+        Assert.Equal("$6.00", sut.Items[0].PriceText);
+    }
+
+    [Fact]
+    public void Reload_WithOtherIngredients_RebuildsTheCards()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito", ingredientes: "ron; menta"));
+        var before = sut.Items[0];
+
+        Reload(sut, TestData.Item("Mojito", ingredientes: "ron; menta; hielo"));
+
+        Assert.NotSame(before, sut.Items[0]);
+    }
+
+    [Fact]
+    public void Reload_WithAnotherImage_RebuildsTheCards()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito", imagen: "https://cdn.test/a.png"));
+        var before = sut.Items[0];
+
+        Reload(sut, TestData.Item("Mojito", imagen: "https://cdn.test/b.png"));
+
+        Assert.NotSame(before, sut.Items[0]);
+        Assert.Equal("https://cdn.test/b.png", sut.Items[0].ImageUrl);
+    }
+
+    [Fact]
+    public void Reload_WithAnotherName_RebuildsTheCards()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"));
+
+        Reload(sut, TestData.Item("Daiquiri"));
+
+        Assert.Equal(new[] { "Daiquiri" }, sut.Items.Select(c => c.Name));
+    }
+
+    [Fact]
+    public void Reload_WithAnAddedDrink_ShowsAllOfThem()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"));
+
+        Reload(sut, TestData.Item("Mojito"), TestData.Item("Daiquiri"));
+
+        Assert.Equal(new[] { "Mojito", "Daiquiri" }, sut.Items.Select(c => c.Name));
+    }
+
+    [Fact]
+    public void Reload_WithAnEmptyCatalog_ClearsTheItems()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"));
+
+        Reload(sut);
+
+        Assert.Empty(sut.Items);
+    }
+
+    [Fact]
+    public void Reload_WithTheInfoOpenAndTheDrinkStillThere_PointsToTheNewCardAndStaysOpen()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito", precio: 5.5m), TestData.Item("Daiquiri"));
+        sut.ShowIngredientsCommand.Execute(sut.Items[0]);
+        var oldCard = sut.InfoDrink;
+
+        Reload(sut, TestData.Item("Mojito", precio: 7m), TestData.Item("Daiquiri"));
+
+        Assert.True(sut.IsInfoOpen);
+        Assert.NotSame(oldCard, sut.InfoDrink);
+        Assert.Same(sut.Items[0], sut.InfoDrink);
+        Assert.Equal("$7.00", sut.InfoDrink!.PriceText);
+    }
+
+    [Fact]
+    public void Reload_WithTheInfoOpenAndTheDrinkGone_ClosesTheInfo()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"), TestData.Item("Daiquiri"));
+        sut.ShowIngredientsCommand.Execute(sut.Items[0]);
+
+        Reload(sut, TestData.Item("Daiquiri"));
+
+        Assert.False(sut.IsInfoOpen);
+    }
+
+    [Fact]
+    public void Reload_WithTheInfoOpenAndAnEmptyCatalog_ClosesTheInfo()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"));
+        sut.ShowIngredientsCommand.Execute(sut.Items[0]);
+
+        Reload(sut);
+
+        Assert.False(sut.IsInfoOpen);
+    }
+
+    [Fact]
+    public void Reload_WithTheInfoOpenAndTheSameCatalog_DoesNotTouchIt()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito"));
+        sut.ShowIngredientsCommand.Execute(sut.Items[0]);
+        var card = sut.InfoDrink;
+
+        Reload(sut, TestData.Item("Mojito"));
+
+        Assert.True(sut.IsInfoOpen);
+        Assert.Same(card, sut.InfoDrink);
+    }
+
+    [Fact]
+    public void Reload_WithTheInfoClosed_DoesNotOpenIt()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito", precio: 5.5m));
+
+        Reload(sut, TestData.Item("Mojito", precio: 6m));
+
+        Assert.False(sut.IsInfoOpen);
+    }
+
+    [Fact]
+    public void Reload_WithTheInfoOpen_FindsTheDrinkIgnoringCase()
+    {
+        var (sut, _) = CreateSut(TestData.Item("Mojito", precio: 5.5m));
+        sut.ShowIngredientsCommand.Execute(sut.Items[0]);
+
+        Reload(sut, TestData.Item("MOJITO", precio: 6m));
+
+        Assert.True(sut.IsInfoOpen);
+        Assert.Same(sut.Items[0], sut.InfoDrink);
     }
 }

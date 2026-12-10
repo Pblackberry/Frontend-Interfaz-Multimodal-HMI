@@ -20,14 +20,19 @@ public partial class MenuViewModel : ObservableRecipient,
     IRecipient<VoiceShowIngredientsMessage>,
     IRecipient<VoiceCloseIngredientsMessage>
 {
+    // La bebida del modal se CONSERVA al cerrar, para que el contenido siga
+    // visible mientras dura la animación de salida.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInfoOpen))]
     private DrinkCardViewModel? _infoDrink;
-    public bool IsInfoOpen => InfoDrink is not null;
+
+    [ObservableProperty]
+    private bool _isInfoOpen;
+
     private readonly IImageLoader _images;
     public ObservableCollection<DrinkCardViewModel> Items { get; } = new();
     private readonly OrderSession _order;
     private readonly INavigationService _nav;
+    private string? _catalogSignature;
 
     public MenuViewModel(CatalogStore store, IImageLoader images, OrderSession order, INavigationService nav)
     {
@@ -43,24 +48,41 @@ public partial class MenuViewModel : ObservableRecipient,
 
     private void Load(IEnumerable<CobotMenuItem> items)
     {
-        var openName = InfoDrink?.Name;
+        var list = items.ToList();
+
+        // Si el catálogo llega igual que antes, no se reconstruyen las tarjetas
+        // (así no se repite la animación de entrada sin necesidad).
+        var signature = string.Join("|",
+            list.Select(i => $"{i.NombreItem}~{i.PrecioItem}~{i.Ingredientes}~{i.Imagen}"));
+        if (signature == _catalogSignature) { return; }
+        _catalogSignature = signature;
+
+        var openName = IsInfoOpen ? InfoDrink?.Name : null;
 
         Items.Clear();
-        foreach (var item in items)
+        foreach (var item in list)
         {
             Items.Add(new DrinkCardViewModel(item, _images));
         }
 
-        InfoDrink = openName is null
-            ? null
-            : Items.FirstOrDefault(d => d.Name == openName);
+        if (openName is not null)
+        {
+            var match = FindDrink(openName);
+            if (match is null) { IsInfoOpen = false; }
+            else { InfoDrink = match; }
+        }
     }
 
     [RelayCommand]
-    private void ShowIngredients(DrinkCardViewModel? drink) => InfoDrink = drink;
+    private void ShowIngredients(DrinkCardViewModel? drink)
+    {
+        if (drink is null) { return; }
+        InfoDrink = drink;
+        IsInfoOpen = true;
+    }
 
     [RelayCommand]
-    private void CloseIngredients() => InfoDrink = null;
+    private void CloseIngredients() => IsInfoOpen = false;
 
     private DrinkCardViewModel? FindDrink(string name)
         => Items.FirstOrDefault(d => string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -88,7 +110,7 @@ public partial class MenuViewModel : ObservableRecipient,
             Debug.WriteLine($"[Voz] Bebida no encontrada en el menú: {message.DrinkName}");
             return;
         }
-        InfoDrink = null;
+        IsInfoOpen = false;
         Choose(drink, StateSource.Backend, message.OrderId);
     }
 
@@ -98,8 +120,9 @@ public partial class MenuViewModel : ObservableRecipient,
         if (drink is { HasIngredients: true })
         {
             InfoDrink = drink;
+            IsInfoOpen = true;
         }
     }
 
-    public void Receive(VoiceCloseIngredientsMessage message) => InfoDrink = null;
+    public void Receive(VoiceCloseIngredientsMessage message) => IsInfoOpen = false;
 }
