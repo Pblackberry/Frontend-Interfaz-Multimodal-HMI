@@ -7,9 +7,9 @@ namespace Frontend_interfaz_Multimodal_HMI.Behaviors;
 
 public static class StaggerIn
 {
-    private const int BaseDelayMs = 120; 
-    private const int StepMs = 70;        
-    private const int MaxSteps = 10;     
+    private const int _baseDelayMs = 120;
+    private const int _stepMs = 70;
+    private const int _maxSteps = 10;
 
     public static readonly DependencyProperty IndexProperty =
         DependencyProperty.RegisterAttached(
@@ -20,15 +20,15 @@ public static class StaggerIn
     public static void SetIndex(DependencyObject d, int value) => d.SetValue(IndexProperty, value);
 
     // 0 = sin preparar, 1 = preparado (invisible), 2 = ya animado
-    private static readonly DependencyProperty StateProperty =
+    private static readonly DependencyProperty _stateProperty =
         DependencyProperty.RegisterAttached(
             "State", typeof(int), typeof(StaggerIn), new PropertyMetadata(0));
 
     private static void OnIndexChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not FrameworkElement fe || (int)e.NewValue < 0) { return; }
-        if ((int)fe.GetValue(StateProperty) != 0) { return; }
-        fe.SetValue(StateProperty, 1);
+        if ((int)fe.GetValue(_stateProperty) != 0) { return; }
+        fe.SetValue(_stateProperty, 1);
 
         // Estado inicial: invisible, más abajo y un poco más pequeño
         fe.Opacity = 0;
@@ -55,11 +55,11 @@ public static class StaggerIn
 
     private static void Start(FrameworkElement fe)
     {
-        if ((int)fe.GetValue(StateProperty) != 1) { return; }
-        fe.SetValue(StateProperty, 2);
+        if ((int)fe.GetValue(_stateProperty) != 1) { return; }
+        fe.SetValue(_stateProperty, 2);
 
-        var step = Math.Clamp(GetIndex(fe), 0, MaxSteps);
-        var delay = TimeSpan.FromMilliseconds(BaseDelayMs + step * StepMs);
+        var step = Math.Clamp(GetIndex(fe), 0, _maxSteps);
+        var delay = TimeSpan.FromMilliseconds(_baseDelayMs + step * _stepMs);
         var easeOut = new QuinticEase { EasingMode = EasingMode.EaseOut };
 
         var group = (TransformGroup)fe.RenderTransform;
