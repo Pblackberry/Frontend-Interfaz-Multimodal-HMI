@@ -18,7 +18,7 @@ public interface IImageLoader
 public sealed class ImageLoader : IImageLoader
 {
     private const int _decodePixelWidth = 300;
-    private const long _maxBytes = 5 * 1024 * 1024;
+    private const long _maxBytes = 15 * 1024 * 1024;
 
     private readonly HttpClient _http;
     private readonly SemaphoreSlim _gate = new(4);

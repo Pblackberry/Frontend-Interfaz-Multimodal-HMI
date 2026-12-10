@@ -199,7 +199,7 @@ public class PaymentResultViewModelTests : IDisposable
         var sut = CreateSut(PaymentOutcome.Approved);
 
         Assert.Equal(item.NombreItem, sut.DrinkName);
-        Assert.Equal(item.PrecioItem.ToString("0.00", CultureInfo.InvariantCulture), sut.PriceText);
+        Assert.Equal("$" + item.PrecioItem.ToString("0.00", CultureInfo.InvariantCulture), sut.PriceText);
         Assert.DoesNotContain(",", sut.PriceText);
     }
 
@@ -261,6 +261,54 @@ public class PaymentResultViewModelTests : IDisposable
         Assert.Contains(nameof(PaymentResultViewModel.Phase), changed);
         Assert.Contains(nameof(PaymentResultViewModel.IsPreparing), changed);
         Assert.Contains(nameof(PaymentResultViewModel.IsReady), changed);
+    }
+
+    [Fact]
+    public void CobotCode200_NotifiesPhaseIsReadyAndIsPreparing()
+    {
+        var sut = CreateSut(PaymentOutcome.Approved, readyDelay: TimeSpan.FromMinutes(5));
+        var changed = new List<string?>();
+        sut.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        sut.Receive(Cobot(200));
+
+        Assert.Contains(nameof(PaymentResultViewModel.Phase), changed);
+        Assert.Contains(nameof(PaymentResultViewModel.IsReady), changed);
+        Assert.Contains(nameof(PaymentResultViewModel.IsPreparing), changed);
+    }
+
+    [Fact]
+    public void CobotCode102_Twice_KeepsThePreparingPhase()
+    {
+        var sut = CreateSut(PaymentOutcome.Approved);
+
+        sut.Receive(Cobot(102));
+        sut.Receive(Cobot(102));
+
+        Assert.Equal(OrderPhase.Preparing, sut.Phase);
+    }
+
+    [Fact]
+    public void CobotCode200_WithoutPreparingFirst_StillShowsTheReadyScreen()
+    {
+        var sut = CreateSut(PaymentOutcome.Approved, readyDelay: TimeSpan.FromMinutes(5));
+
+        sut.Receive(Cobot(200));
+
+        Assert.Equal(OrderPhase.Ready, sut.Phase);
+    }
+
+    [Fact]
+    public void Continue_WhileThePreparingScreenIsShown_StartsOverFromTheWelcomeScreen()
+    {
+        _order.Select(TestData.Item("Mojito"));
+        var sut = CreateSut(PaymentOutcome.Approved);
+        sut.Receive(Cobot(102));
+
+        sut.ContinueCommand.Execute(null);
+
+        Assert.Equal(Screen.Welcome, Assert.Single(_nav.NavigateToCalls).Screen);
+        Assert.Null(_order.SelectedDrink);
     }
 
     [Fact]

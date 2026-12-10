@@ -2,29 +2,41 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Grid>
-    <!-- Decoración (reemplaza los PNG de Assets por los exportados de Figma) -->
-    <Image Source="/Assets/ice_top_left.png" Width="170"
-               HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
-    <Image Source="/Assets/ice_bottom_right.png" Width="170"
-               HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
-
-    <Border Style="{StaticResource PanelCard}" Width="310"
-                HorizontalAlignment="Center" VerticalAlignment="Center">
+    <Border Style="{StaticResource WhiteCard}" Width="400" Padding="28,36"
+            HorizontalAlignment="Center" VerticalAlignment="Center">
       <StackPanel>
-        <TextBlock Text="¡Hola! Me llamo Rony" Style="{StaticResource Title}"/>
-        <TextBlock Text="Pídeme una bebida:" Style="{StaticResource Subtitle}" Margin="0,10,0,0"/>
+        <TextBlock Text="¡Hola! Me llamo Rony" Style="{StaticResource Title}" FontSize="28"/>
+        <TextBlock Text="Pídeme una bebida" FontSize="17" TextAlignment="Center"
+                   Foreground="{StaticResource HintBrush}" Margin="0,8,0,0"/>
 
-        <TextBlock Text="“Rony, quiero tomar algo”" Style="{StaticResource Hint}" Margin="0,28,0,0"/>
+        <!-- Frase de ejemplo en chip dorado suave -->
+        <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="14"
+                Padding="16,10" Margin="0,22,0,0" HorizontalAlignment="Center">
+          <TextBlock Text="“Rony, quiero tomar algo”" Style="{StaticResource Hint}"
+                     Foreground="{StaticResource AccentTextBrush}"/>
+        </Border>
 
-        <Button Style="{StaticResource MicButton}" Margin="0,22,0,0"
-                        HorizontalAlignment="Center"
-                        Command="{Binding StartListeningCommand}"/>
+        <Button Style="{StaticResource MicButton}" Margin="0,24,0,0"
+                HorizontalAlignment="Center"
+                Command="{Binding StartListeningCommand}"/>
 
-        <TextBlock Text="O haz click en pedir bebida" Style="{StaticResource Subtitle}" Margin="0,22,0,0"/>
+        <!-- Separador "o" -->
+        <Grid Margin="0,26,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Border Height="1" Background="{StaticResource CardBorderBrush}" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="1" Text="o" FontSize="16" Margin="14,0"
+                     Foreground="{StaticResource HintBrush}"/>
+          <Border Grid.Column="2" Height="1" Background="{StaticResource CardBorderBrush}"
+                  VerticalAlignment="Center"/>
+        </Grid>
 
         <Button Content="Pedir bebida" Style="{StaticResource PrimaryButton}"
-                        Margin="0,18,0,0" HorizontalAlignment="Center"
-                        Command="{Binding StartOrderCommand}"/>
+                Width="240" Margin="0,22,0,0" HorizontalAlignment="Center"
+                Command="{Binding StartOrderCommand}"/>
       </StackPanel>
     </Border>
   </Grid>
